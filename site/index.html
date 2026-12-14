@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#143d30">
+  <title lang="en">To-Do App</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23143d30'/%3E%3Cpath d='M8 17l6 6 11-13' fill='none' stroke='%23f7cb45' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" v-cloak>
+    <header class="head">
+      <h1 lang="en">To-Do App</h1>
+
+      <form class="field" @submit.prevent="add">
+        <input ref="input" id="new-todo" type="text" autocomplete="off" enterkeyhint="done"
+               aria-label="새 할 일" placeholder="해야 할 일을 적어 주세요" @keydown.enter="holdWhileComposing">
+        <button type="submit">추가</button>
+      </form>
+
+      <div v-if="error" class="notice error" role="alert">
+        <p>{{ error }}</p>
+        <button v-if="!loaded" type="button" @click="load">다시 시도</button>
+        <button v-else type="button" @click="error = ''">닫기</button>
+      </div>
+
+      <div class="tabs" role="group" aria-label="보기">
+        <button v-for="tab in tabs" :key="tab.id" type="button"
+                :aria-pressed="view === tab.id" @click="show(tab.id)">
+          {{ tab.name }} <span class="number">{{ tab.count }}</span>
+        </button>
+      </div>
+      <div class="lip"></div>
+    </header>
+
+    <main class="sheet">
+      <div v-if="backup" class="notice" role="status">
+        <div>
+          <p>{{ backupText }}</p>
+          <p class="path">{{ backup }}</p>
+        </div>
+        <button type="button" @click="backup = null">닫기</button>
+      </div>
+
+      <!-- key: 보기를 바꿀 때는 움직임 없이 바로 바뀌게 한다. -->
+      <transition-group :key="view" name="row" tag="ul" class="list" aria-label="할 일 목록">
+        <li v-for="item in visible" :key="item.id" :data-id="item.id"
+            :class="{ done: item.done, fresh: item.id === fresh }">
+          <label>
+            <input type="checkbox" :checked="item.done" @change="toggle(item, $event)">
+            <span class="text">{{ item.text }}</span>
+          </label>
+          <button type="button" class="remove" :aria-label="item.text + ' 삭제'" @click="remove(item, $event)">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5v-2h4v2M5.5 5.5l.7 11h7.6l.7-11M8.5 8.5v5M11.5 8.5v5"/></svg>
+            <span>삭제</span>
+          </button>
+        </li>
+      </transition-group>
+
+      <p v-if="visible.length && !doneCount" class="hint">할 일을 누르면 완료로 표시돼요.</p>
+
+      <div v-if="loaded && !visible.length" class="empty" :class="view">
+        <svg viewBox="0 0 160 160" aria-hidden="true">
+          <ellipse cx="80" cy="143" rx="44" ry="5" fill="#dfe6dc"/>
+          <path class="fruit" d="M80 40c34-3 57 20 56 50-1 31-25 50-56 50s-55-19-56-50c-1-30 22-53 56-50z"/>
+          <path d="M80 43c0-8 1-14 4-20" fill="none" stroke="#143d30" stroke-width="5" stroke-linecap="round"/>
+          <path d="M84 31c9-17 27-21 42-15-5 16-23 25-42 15z" fill="#2f7a5c"/>
+          <path v-if="items.length && view === 'active'" d="M57 92l16 16 31-34" fill="none" stroke="#143d30" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          <path v-else class="shine" d="M42 100c-4-19 4-36 19-44"/>
+        </svg>
+        <h2>{{ emptyMessage[0] }}</h2>
+        <p>{{ emptyMessage[1] }}</p>
+      </div>
+
+      <p v-if="loaded && note" class="note">{{ note }}</p>
+    </main>
+
+    <p class="sr-only" role="status">{{ announcement }}</p>
+  </div>
+
+  <noscript>이 화면을 보려면 JavaScript를 켜 주세요.</noscript>
+  <script src="vue.global.prod.js"></script>
+  <script src="store.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

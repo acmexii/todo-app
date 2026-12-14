@@ -1,0 +1,43 @@
+name: 사이트 배포
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: 테스트
+        run: node --test
+
+  deploy:
+    needs: test # 테스트가 실패하면 배포하지 않는다
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - name: site 폴더만 올리기
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - name: GitHub Pages에 배포
+        id: deployment
+        uses: actions/deploy-pages@v5
